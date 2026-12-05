@@ -177,13 +177,22 @@ async function searchCompany(query = "", page = 1, rows = 20) {
         .replace(/ț/g, "ţ")
         .replace(/Ț/g, "Ţ");
       const normalizedQuery = removeDiacritics(actualQuery);
+
+      // Company names are stored uppercase in Solr and qsearch is case-sensitive,
+      // so try uppercase variants first. This makes "zira" find "ZIRA COM SRL".
       const searchQueries = [];
-      if (cedillaQuery !== actualQuery) {
-        searchQueries.push(cedillaQuery);
-      }
-      searchQueries.push(actualQuery);
-      if (normalizedQuery !== actualQuery && normalizedQuery !== cedillaQuery) {
-        searchQueries.push(normalizedQuery);
+      const addQuery = (value) => {
+        const upper = value.toUpperCase();
+        if (upper && !searchQueries.includes(upper)) {
+          searchQueries.push(upper);
+        }
+      };
+      addQuery(actualQuery);
+      addQuery(cedillaQuery);
+      addQuery(normalizedQuery);
+      // Last resort: the raw query (covers data stored in mixed/lower case).
+      if (!searchQueries.includes(actualQuery)) {
+        searchQueries.push(actualQuery);
       }
 
       for (const searchQuery of searchQueries) {
