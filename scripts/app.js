@@ -152,6 +152,8 @@ async function searchCompany(query = "", page = 1, rows = 20) {
           id: c.id,
           company: c.name,
           status: "activ",
+          // TODO(shouldScrape): enable when the API returns this field
+          // shouldScrape: c.shouldScrape,
         }));
         const total = data.total || docs.length;
         totalPagesCount = Math.ceil(total / rows) || 1;
@@ -200,6 +202,9 @@ async function searchCompany(query = "", page = 1, rows = 20) {
         }
       }
     }
+
+    // TODO(shouldScrape): enable when the API returns this field
+    // docs = docs.filter((company) => company.shouldScrape !== false);
 
     totalPages = totalPagesCount;
 
