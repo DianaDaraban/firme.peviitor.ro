@@ -204,3 +204,35 @@ a {
     grid-template-columns: 1fr;
   }
 }
+
+.scrape-toggle {
+  padding: 1rem;
+  background-color: var(--bg-card-secondary);
+  border: 1px solid var(--border-color);
+  border-radius: 10px;
+}
+
+.scrape-toggle label {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  font-weight: 600;
+  color: var(--text-primary);
+  cursor: pointer;
+}
+
+.scrape-toggle input {
+  width: 1.1rem;
+  height: 1.1rem;
+  accent-color: var(--royal-blue);
+}
+
+.scrape-toggle p {
+  margin: 0.5rem 0 0;
+  font-size: 0.9rem;
+  color: var(--text-muted);
+}
+
+.scrape-toggle p:empty {
+  display: none;
+}
