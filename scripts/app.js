@@ -201,13 +201,7 @@ async function searchCompany(query = "", page = 1, rows = 20) {
     let docs = [];
     let totalPagesCount = 1;
 
-fix/website-filter
-    // 1. Single call to list all 16000+ companies when query is empty
-    // 1. Fetch all companies with full details when query is empty
-   // 1. Single call to list all 16000+ companies when query is empty
-
     // 1. Call to list all companies when query is empty
- main
     if (!actualQuery) {
       const data = await fetchJsonSafely(
         `https://api.peviitor.ro/v1/companies/?count=true&page=${page}&rows=${rows}`,
@@ -218,6 +212,8 @@ fix/website-filter
           id: c.id,
           company: c.name,
           status: "activ",
+          // TODO(shouldScrape): enable when the API returns this field
+          // shouldScrape: c.shouldScrape,
         }));
         const total = data.total || docs.length;
         totalPagesCount = Math.ceil(total / rows) || 1;
@@ -243,19 +239,22 @@ fix/website-filter
         .replace(/ț/g, "ţ")
         .replace(/Ț/g, "Ţ");
       const normalizedQuery = removeDiacritics(actualQuery);
- fix/website-filter
-      const searchQueries = [normalizedQuery];
-      if (normalizedQuery !== actualQuery.toLowerCase()) {
-        searchQueries.push(actualQuery);
 
+      // Company names are stored uppercase in Solr and qsearch is case-sensitive,
+      // so try uppercase variants first. This makes "zira" find "ZIRA COM SRL".
       const searchQueries = [];
-      if (cedillaQuery !== actualQuery) {
-        searchQueries.push(cedillaQuery);
-      }
-      searchQueries.push(actualQuery);
-      if (normalizedQuery !== actualQuery && normalizedQuery !== cedillaQuery) {
-        searchQueries.push(normalizedQuery);
- main
+      const addQuery = (value) => {
+        const upper = value.toUpperCase();
+        if (upper && !searchQueries.includes(upper)) {
+          searchQueries.push(upper);
+        }
+      };
+      addQuery(actualQuery);
+      addQuery(cedillaQuery);
+      addQuery(normalizedQuery);
+      // Last resort: the raw query (covers data stored in mixed/lower case).
+      if (!searchQueries.includes(actualQuery)) {
+        searchQueries.push(actualQuery);
       }
 
       for (const searchQuery of searchQueries) {
@@ -276,6 +275,8 @@ fix/website-filter
     if (!actualQuery && docs.length > 0) {
       docs = await loadCompanyDetails(docs);
     }
+    // TODO(shouldScrape): enable when the API returns this field
+    // docs = docs.filter((company) => company.shouldScrape !== false);
 
     totalPages = totalPagesCount;
 
