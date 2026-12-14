@@ -270,9 +270,12 @@ async function handleUpdateDenumire(firm, newValue, flashArea, card, inputEl) {
  * Handle scraping flag change. Returns true when the value was saved.
  */
 async function handleToggleScrapeFlag(firm, field, value, flashArea) {
+  // True when this change stops scraping for the company (a box was checked)
+  const stopsScraping =
+    field === "excludedFromScraping" ? value === true : value === false;
+
   if (
-    field === "excludedFromScraping" &&
-    value &&
+    stopsScraping &&
     !confirm(
       "Compania nu va mai fi scrapuită și nu va mai apărea în listă. Continui?"
     )
