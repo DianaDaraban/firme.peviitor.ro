@@ -160,3 +160,46 @@ export async function updateDenumireApi(firmId, cleanName) {
 
   return result;
 }
+
+/**
+ * Update scraping flags (shouldScrape / excludedFromScraping)
+ */
+export async function updateScrapeFlagApi(firmId, field, value) {
+  if (!window.authManager || !window.authManager.isAuthenticated()) {
+    throw new Error("Autentificare necesară pentru modificări.");
+  }
+
+  const response = await window.authManager.authenticatedFetch(
+    `${BASE_API_URL}/company/add/`,
+    {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ id: String(firmId), [field]: value }),
+    }
+  );
+
+  let result = {};
+  const rawText = await response.text();
+  try {
+    const objStart = rawText.indexOf("{");
+    const objEnd = rawText.lastIndexOf("}");
+    if (objStart !== -1 && objEnd !== -1) {
+      result = JSON.parse(rawText.substring(objStart, objEnd + 1));
+    }
+  } catch (e) {
+    console.warn("Could not parse Solr update response:", e);
+  }
+
+  if (
+    !response.ok ||
+    (result.responseHeader && result.responseHeader.status !== 0)
+  ) {
+    throw new Error(
+      result.error && result.error.msg
+        ? result.error.msg
+        : `Eroare server: ${response.status}`
+    );
+  }
+
+  return result;
+}

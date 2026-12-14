@@ -1019,3 +1019,60 @@
     grid-template-columns: 1fr;
   }
 }
+
+/* ===== Scraping flags (admin edit form) ===== */
+.scrape-flags-group {
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+  background: var(--bg-card-secondary);
+  padding: 0.85rem;
+  border: 1px solid var(--border-color);
+  border-radius: 10px;
+  box-sizing: border-box;
+}
+
+.scrape-flags-title {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: var(--text-secondary);
+  text-transform: uppercase;
+  letter-spacing: 0.025em;
+}
+
+.scrape-flags-title i {
+  color: var(--royal-blue);
+  font-size: 0.95rem;
+}
+
+.scrape-flag {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.5rem 0.65rem;
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: var(--text-primary);
+  border: 1px solid transparent;
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+.scrape-flag input {
+  width: 1.1rem;
+  height: 1.1rem;
+  accent-color: var(--royal-blue);
+}
+
+/* Company refused scraping: amber, same as the logo */
+.scrape-flag--excluded {
+  background-color: rgba(245, 179, 0, 0.12);
+  border-color: #f5b300;
+}
+
+.scrape-flag--excluded input {
+  accent-color: #f5b300;
+}

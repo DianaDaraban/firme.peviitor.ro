@@ -166,6 +166,75 @@ export function setOverviewLoading(
 }
 
 /**
+ * Checkboxes for shouldScrape and excludedFromScraping
+ */
+function createScrapeFlagsSection(firm, isAuthenticated, onToggleScrapeFlag) {
+  const group = document.createElement("div");
+  group.className = "scrape-flags-group";
+
+  const title = document.createElement("div");
+  title.className = "scrape-flags-title";
+  const icon = document.createElement("i");
+  icon.className = "ri-robot-line";
+  title.append(icon, document.createTextNode(" Setări scraping"));
+
+  const flash = document.createElement("div");
+  flash.className = "field-flash";
+
+  const makeRow = (text, extraClass) => {
+    const label = document.createElement("label");
+    label.className = `scrape-flag ${extraClass}`.trim();
+    const checkbox = document.createElement("input");
+    checkbox.type = "checkbox";
+    label.append(checkbox, text);
+    return { label, checkbox };
+  };
+
+  const skip = makeRow("Nu se va face scraper pentru această companie", "");
+  const excluded = makeRow(
+    "Compania nu este de acord cu scraping-ul",
+    "scrape-flag--excluded",
+  );
+
+  // A company that refused scraping always has shouldScrape = false
+  const sync = () => {
+    const isExcluded = firm.excludedFromScraping === true;
+    excluded.checkbox.checked = isExcluded;
+    excluded.checkbox.disabled = !isAuthenticated;
+    skip.checkbox.checked = isExcluded || firm.shouldScrape === false;
+    skip.checkbox.disabled = !isAuthenticated || isExcluded;
+  };
+  sync();
+
+  const bind = (row, field, toValue) => {
+    row.checkbox.addEventListener("change", async () => {
+      row.checkbox.disabled = true;
+      const saved = await onToggleScrapeFlag(
+        firm,
+        field,
+        toValue(row.checkbox.checked),
+        flash,
+      );
+      if (!saved) row.checkbox.checked = !row.checkbox.checked;
+      sync();
+    });
+  };
+  bind(skip, "shouldScrape", (checked) => !checked);
+  bind(excluded, "excludedFromScraping", (checked) => checked);
+
+  group.append(title, skip.label, excluded.label, flash);
+
+  if (!isAuthenticated) {
+    const notice = document.createElement("span");
+    notice.className = "admin-disabled-notice";
+    notice.textContent = "Autentificare necesară";
+    group.appendChild(notice);
+  }
+
+  return group;
+}
+
+/**
  * Render list of company editable cards into #firmDetailsContainer
  */
 export function displayFirmAdminDetails(firms, callbacks = {}) {
@@ -173,7 +242,8 @@ export function displayFirmAdminDetails(firms, callbacks = {}) {
   if (!container) return;
   container.replaceChildren();
 
-  const { onUpdateField, onDeleteField, onUpdateDenumire } = callbacks;
+  const { onUpdateField, onDeleteField, onUpdateDenumire, onToggleScrapeFlag } =
+    callbacks;
   const isAuthenticated =
     window.authManager && window.authManager.isAuthenticated();
 
@@ -433,6 +503,9 @@ export function displayFirmAdminDetails(firms, callbacks = {}) {
       },
     );
 
+    formGrid.appendChild(
+      createScrapeFlagsSection(firm, isAuthenticated, onToggleScrapeFlag),
+    );
     editSection.appendChild(formGrid);
     cardContent.appendChild(editSection);
 
