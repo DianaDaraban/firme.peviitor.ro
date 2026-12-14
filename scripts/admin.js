@@ -270,12 +270,9 @@ async function handleUpdateDenumire(firm, newValue, flashArea, card, inputEl) {
  * Handle scraping flag change. Returns true when the value was saved.
  */
 async function handleToggleScrapeFlag(firm, field, value, flashArea) {
-  // True when this change stops scraping for the company (a box was checked)
-  const stopsScraping =
-    field === "excludedFromScraping" ? value === true : value === false;
-
+  // Both flags use "yes"/"no"; "yes" stops scraping for the company
   if (
-    stopsScraping &&
+    value === "yes" &&
     !confirm(
       "Compania nu va mai fi scrapuită și nu va mai apărea în listă. Continui?"
     )
@@ -286,7 +283,7 @@ async function handleToggleScrapeFlag(firm, field, value, flashArea) {
   try {
     await updateScrapeFlagApi(firm.id, field, value);
     firm[field] = value;
-    if (field === "excludedFromScraping" && value) firm.shouldScrape = false;
+    if (field === "blocked" && value === "yes") firm.noscraper = "yes";
     showFlash(flashArea, "Salvat.", "success");
     return true;
   } catch (error) {

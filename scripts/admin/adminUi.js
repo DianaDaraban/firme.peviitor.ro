@@ -148,7 +148,7 @@ export function setOverviewLoading(
 }
 
 /**
- * Checkboxes for shouldScrape and excludedFromScraping
+ * Checkboxes for noscraper and blocked
  */
 function createScrapeFlagsSection(firm, isAuthenticated, onToggleScrapeFlag) {
   const group = document.createElement("div");
@@ -178,13 +178,13 @@ function createScrapeFlagsSection(firm, isAuthenticated, onToggleScrapeFlag) {
     "scrape-flag--excluded",
   );
 
-  // A company that refused scraping always has shouldScrape = false
+  // A blocked company always has noscraper = "yes"
   const sync = () => {
-    const isExcluded = firm.excludedFromScraping === true;
-    excluded.checkbox.checked = isExcluded;
+    const isBlocked = firm.blocked === "yes";
+    excluded.checkbox.checked = isBlocked;
     excluded.checkbox.disabled = !isAuthenticated;
-    skip.checkbox.checked = isExcluded || firm.shouldScrape === false;
-    skip.checkbox.disabled = !isAuthenticated || isExcluded;
+    skip.checkbox.checked = isBlocked || firm.noscraper === "yes";
+    skip.checkbox.disabled = !isAuthenticated || isBlocked;
   };
   sync();
 
@@ -201,8 +201,8 @@ function createScrapeFlagsSection(firm, isAuthenticated, onToggleScrapeFlag) {
       sync();
     });
   };
-  bind(skip, "shouldScrape", (checked) => !checked);
-  bind(excluded, "excludedFromScraping", (checked) => checked);
+  bind(skip, "noscraper", (checked) => (checked ? "yes" : "no"));
+  bind(excluded, "blocked", (checked) => (checked ? "yes" : "no"));
 
   group.append(title, skip.label, excluded.label, flash);
 

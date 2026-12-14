@@ -162,7 +162,7 @@ export async function updateDenumireApi(firmId, cleanName) {
 }
 
 /**
- * Update scraping flags (shouldScrape / excludedFromScraping)
+ * Update scraping flags (noscraper / blocked)
  */
 export async function updateScrapeFlagApi(firmId, field, value) {
   if (!window.authManager || !window.authManager.isAuthenticated()) {
