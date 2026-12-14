@@ -164,7 +164,7 @@ export async function updateDenumireApi(firmId, cleanName) {
 /**
  * Update scraping flags (noscraper / blocked)
  */
-export async function updateScrapeFlagApi(firmId, field, value) {
+export async function updateScrapeFlagApi(firmId, companyName, field, value) {
   if (!window.authManager || !window.authManager.isAuthenticated()) {
     throw new Error("Autentificare necesară pentru modificări.");
   }
@@ -174,7 +174,11 @@ export async function updateScrapeFlagApi(firmId, field, value) {
     {
       method: "PUT",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ id: String(firmId), [field]: value }),
+      body: JSON.stringify({
+        id: String(firmId),
+        company: String(companyName || ""),
+        [field]: value,
+      }),
     }
   );
 

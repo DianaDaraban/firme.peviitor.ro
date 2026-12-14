@@ -207,14 +207,80 @@ function createWebsiteList(titleText, sites = [], copyTitle = "Copiază link") {
 }
 
 // Solr may return the flag as a boolean, a string or a multi-valued array.
-function isScrapeDisabled(value) {
-  if (Array.isArray(value)) return value.some(isScrapeDisabled);
-  if (typeof value === "boolean") return value === false;
-  if (typeof value === "number") return value === 0;
-  if (typeof value === "string") {
-    return ["false", "0", "no", "off"].includes(value.trim().toLowerCase());
-  }
-  return false;
+function getCompanyName(company, anaf = {}) {
+  return (
+    company.company ||
+    (Array.isArray(company.denumire) ? company.denumire[0] : company.denumire) ||
+    company.brand ||
+    anaf.company ||
+    "N/A"
+  );
+}
+
+function isScrapingDisabled(company) {
+  const blocked = Array.isArray(company?.blocked) ? company.blocked[0] : company?.blocked;
+  const noscraper = Array.isArray(company?.noscraper) ? company.noscraper[0] : company?.noscraper;
+  const norm = (v) => String(v ?? "").trim().toLowerCase();
+  return norm(blocked) === "yes" || norm(noscraper) === "yes";
+}
+
+function createScrapeToggle(company, anaf) {
+  const URL_UPDATE = "https://api.peviitor.ro/v1/firme/company/add/";
+  const canEdit = Boolean(window.authManager?.isAuthenticated?.());
+  const companyName = getCompanyName(company, anaf);
+
+  const wrapper = document.createElement("div");
+  wrapper.className = "scrape-toggle";
+  // No need to ask when the company already has a scraper
+  wrapper.hidden = Boolean(company.scraperFile || company.scraper?.[0]);
+
+  const label = document.createElement("label");
+  const checkbox = document.createElement("input");
+  checkbox.type = "checkbox";
+  checkbox.checked = isScrapingDisabled(company);
+  checkbox.disabled = !canEdit;
+  label.append(checkbox, "Nu se va face scraper pentru această companie");
+
+  const message = document.createElement("p");
+  message.setAttribute("role", "status");
+  if (!canEdit) message.textContent = "Autentifică-te pentru a modifica.";
+
+  checkbox.addEventListener("change", async () => {
+    const nextNoscraper = checkbox.checked ? "yes" : "no";
+    const previous = company.noscraper;
+    checkbox.disabled = true;
+    message.textContent = "Se salvează...";
+
+    try {
+      const response = await window.authManager.authenticatedFetch(URL_UPDATE, {
+        method: "PUT",
+        withAuth: true,
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          id: String(company.id),
+          company: companyName,
+          noscraper: nextNoscraper,
+        }),
+      });
+      if (!response.ok) throw new Error(`Eroare server: ${response.status}`);
+
+      company.noscraper = nextNoscraper;
+      if (nextNoscraper === "no") company.blocked = "no";
+      message.textContent = nextNoscraper === "yes"
+        ? "Salvat. Compania este marcată ca fără scraper."
+        : "Salvat. Compania poate fi scrapuită.";
+    } catch (error) {
+      console.error("Update noscraper failed:", error);
+      company.noscraper = previous;
+      checkbox.checked = isScrapingDisabled(company);
+      message.textContent = `Nu s-a putut salva. ${error.message}`;
+    } finally {
+      checkbox.disabled = !canEdit;
+    }
+  });
+
+  wrapper.append(label, message);
+  return wrapper;
 }
 
 // Load and render company details
@@ -331,15 +397,7 @@ async function loadCompanyDetails() {
             : company.anafData[0];
       } catch (e) {}
     }
-    const companyName =
-      company.company ||
-      (Array.isArray(company.denumire)
-        ? company.denumire[0]
-        : company.denumire) ||
-      company.brand ||
-      anaf.company ||
-      anaf.denumire ||
-      "--";
+    const companyName = getCompanyName(company, anaf);
 
     const cui =
       company.cui || company.cif || company.id || anaf.cui || anaf.cif || "--";

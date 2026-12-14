@@ -190,14 +190,19 @@ function createScrapeFlagsSection(firm, isAuthenticated, onToggleScrapeFlag) {
 
   const bind = (row, field, toValue) => {
     row.checkbox.addEventListener("change", async () => {
+      const desired = toValue(row.checkbox.checked);
+      const prev = firm[field] === "yes" ? "yes" : "no";
       row.checkbox.disabled = true;
       const saved = await onToggleScrapeFlag(
         firm,
         field,
-        toValue(row.checkbox.checked),
+        desired,
         flash,
       );
-      if (!saved) row.checkbox.checked = !row.checkbox.checked;
+      if (!saved) {
+        firm[field] = prev;
+        row.checkbox.checked = prev === "yes";
+      }
       sync();
     });
   };

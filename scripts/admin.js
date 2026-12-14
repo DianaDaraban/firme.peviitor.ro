@@ -266,24 +266,26 @@ async function handleUpdateDenumire(firm, newValue, flashArea, card, inputEl) {
   }
 }
 
+function getCompanyName(firm) {
+  const denumire = Array.isArray(firm?.denumire) ? firm.denumire[0] : firm?.denumire;
+  return String(denumire || firm?.company || firm?.name || "").trim();
+}
+
 /**
  * Handle scraping flag change. Returns true when the value was saved.
  */
 async function handleToggleScrapeFlag(firm, field, value, flashArea) {
-  // Both flags use "yes"/"no"; "yes" stops scraping for the company
-  if (
-    value === "yes" &&
-    !confirm(
-      "Compania nu va mai fi scrapuită și nu va mai apărea în listă. Continui?"
-    )
-  ) {
+  const companyName = getCompanyName(firm);
+  if (!companyName) {
+    showFlash(flashArea, "Nu se poate salva: lipsește denumirea companiei.", "error");
     return false;
   }
 
   try {
-    await updateScrapeFlagApi(firm.id, field, value);
+    await updateScrapeFlagApi(firm.id, companyName, field, value);
     firm[field] = value;
     if (field === "blocked" && value === "yes") firm.noscraper = "yes";
+    if (field === "noscraper" && value === "no") firm.blocked = "no";
     showFlash(flashArea, "Salvat.", "success");
     return true;
   } catch (error) {

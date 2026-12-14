@@ -227,17 +227,22 @@ async function searchCompany(query = "", page = 1, rows = 20) {
       );
 
       if (data && Array.isArray(data.companies)) {
+        const isHidden = (c) => {
+          const v = (x) => String(Array.isArray(x) ? x[0] : (x ?? "")).trim().toLowerCase();
+          return v(c.blocked) === "yes" || v(c.noscraper) === "yes";
+        };
+
         docs = data.companies
           .map((c) => ({
             id: c.id,
             company: c.name,
             status: "activ",
-            // Absent means scraping is allowed (API default).
-            shouldScrape: c.shouldScrape !== false,
+            blocked: c.blocked,
+            noscraper: c.noscraper,
           }))
           // Hidden companies are not listed, but stay searchable by CIF/name
           // so they can be re-enabled from their detail page.
-          .filter((company) => company.shouldScrape !== false);
+          .filter((company) => !isHidden(company));
         const total = data.total || docs.length;
         totalPagesCount = Math.ceil(total / rows) || 1;
       }
@@ -297,11 +302,15 @@ async function searchCompany(query = "", page = 1, rows = 20) {
 
     if (!actualQuery && docs.length > 0) {
       docs = await loadCompanyDetails(docs);
-      // Detail responses also carry shouldScrape; drop anything hidden by a
+      // Detail responses also carry blocked/noscraper; drop anything hidden by a
       // concurrent change so it never reappears in the default list.
-      docs = docs.filter((company) => company.shouldScrape !== false);
+      const isHidden = (c) => {
+        const v = (x) => String(Array.isArray(x) ? x[0] : (x ?? "")).trim().toLowerCase();
+        return v(c.blocked) === "yes" || v(c.noscraper) === "yes";
+      };
+      docs = docs.filter((company) => !isHidden(company));
     }
-    // Search results keep shouldScrape=false companies visible so they can be
+    // Search results keep blocked/noscraper companies visible so they can be
     // re-enabled from the detail page.
 
     totalPages = totalPagesCount;
