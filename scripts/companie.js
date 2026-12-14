@@ -206,6 +206,17 @@ function createWebsiteList(titleText, sites = [], copyTitle = "Copiază link") {
   return wrapper;
 }
 
+// Solr may return the flag as a boolean, a string or a multi-valued array.
+function isScrapeDisabled(value) {
+  if (Array.isArray(value)) return value.some(isScrapeDisabled);
+  if (typeof value === "boolean") return value === false;
+  if (typeof value === "number") return value === 0;
+  if (typeof value === "string") {
+    return ["false", "0", "no", "off"].includes(value.trim().toLowerCase());
+  }
+  return false;
+}
+
 // Checkbox that marks a company as not worth scraping
 function createScrapeToggle(company) {
   const URL_UPDATE = "https://api.peviitor.ro/v1/firme/company/add/";
@@ -219,7 +230,7 @@ function createScrapeToggle(company) {
   const label = document.createElement("label");
   const checkbox = document.createElement("input");
   checkbox.type = "checkbox";
-  checkbox.checked = company.shouldScrape === false;
+  checkbox.checked = isScrapeDisabled(company.shouldScrape);
   checkbox.disabled = !canEdit;
   label.append(checkbox, "Nu se va face scraper pentru această companie");
 
@@ -256,7 +267,7 @@ function createScrapeToggle(company) {
       const [saved] = await fetchJsonSafely(
         `https://api.peviitor.ro/v1/firme/search/?id=${encodeURIComponent(company.id)}`
       );
-      if (saved?.shouldScrape !== shouldScrape) {
+      if (isScrapeDisabled(saved?.shouldScrape) === shouldScrape) {
         throw new Error("Valoarea nu a fost salvată.");
       }
 
