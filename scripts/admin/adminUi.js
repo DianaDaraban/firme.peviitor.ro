@@ -27,28 +27,10 @@ const EDITABLE_FIELDS = [
     placeholder: "https://exemplu.ro",
   },
   {
-    key: "email",
-    label: "Email",
-    icon: "ri-mail-line",
-    placeholder: "email@exemplu.ro",
-  },
-  {
-    key: "phone",
-    label: "Telefon",
-    icon: "ri-phone-line",
-    placeholder: "+40 7xx xxx xxx",
-  },
-  {
     key: "brands",
     label: "Branduri",
     icon: "ri-price-tag-3-line",
     placeholder: "Introduceți brand",
-  },
-  {
-    key: "logo",
-    label: "Logo URL",
-    icon: "ri-image-line",
-    placeholder: "https://exemplu.ro/logo.png",
   },
   {
     key: "scraper",
