@@ -5,6 +5,7 @@ import {
   addFieldApi,
   deleteFieldApi,
   updateDenumireApi,
+  updateScrapeFlagApi,
 } from "./admin/adminApi.js";
 import {
   displayFirmAdminDetails,
@@ -54,6 +55,7 @@ async function searchCompanyAdmin(queryValue = null) {
       onUpdateField: handleUpdateField,
       onDeleteField: handleDeleteField,
       onUpdateDenumire: handleUpdateDenumire,
+      onToggleScrapeFlag: handleToggleScrapeFlag,
     });
   } catch (error) {
     console.error("Search failed:", error);
@@ -261,6 +263,36 @@ async function handleUpdateDenumire(firm, newValue, flashArea, card, inputEl) {
     showFlash(flashArea, `Eroare la actualizare denumire: ${error.message}`, "error");
   } finally {
     setOverviewLoading(card, false);
+  }
+}
+
+/**
+ * Handle scraping flag change. Returns true when the value was saved.
+ */
+async function handleToggleScrapeFlag(firm, field, value, flashArea) {
+  // True when this change stops scraping for the company (a box was checked)
+  const stopsScraping =
+    field === "excludedFromScraping" ? value === true : value === false;
+
+  if (
+    stopsScraping &&
+    !confirm(
+      "Compania nu va mai fi scrapuită și nu va mai apărea în listă. Continui?"
+    )
+  ) {
+    return false;
+  }
+
+  try {
+    await updateScrapeFlagApi(firm.id, field, value);
+    firm[field] = value;
+    if (field === "excludedFromScraping" && value) firm.shouldScrape = false;
+    showFlash(flashArea, "Salvat.", "success");
+    return true;
+  } catch (error) {
+    console.error("Update scrape flag failed:", error);
+    showFlash(flashArea, `Nu s-a putut salva: ${error.message}`, "error");
+    return false;
   }
 }
 
