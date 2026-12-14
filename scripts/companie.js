@@ -25,51 +25,36 @@ async function fetchJsonSafely(url) {
   throw new Error("Invalid server response.");
 }
 
-// Extract locality and county from company and ANAF data
-function extractLocation(company, anaf = {}) {
-  const mainLocation = company.location?.[0]; // string now, maybe object later
-  const stringLocation = typeof mainLocation === "string" ? mainLocation : "";
-
-  const localitate =
-    anaf.localitate ||
-    mainLocation?.localitate ||
-    stringLocation ||
-    (Array.isArray(company.localitate)
-      ? company.localitate[0]
-      : company.localitate) ||
-    "--";
-
-  let judet =
-    anaf.judet ||
-    mainLocation?.judet ||
-    (Array.isArray(company.judet) ? company.judet[0] : company.judet);
-
-  if (!judet) {
-    const rawAddress =
-      (Array.isArray(company.address) ? company.address[0] : company.address) ||
-      (Array.isArray(company.adresa_completa)
-        ? company.adresa_completa[0]
-        : company.adresa_completa) ||
-      anaf.adresa ||
-      "";
-    if (rawAddress) {
-      const parts = rawAddress
+// location comes as ["judet: Ilfov", "localitate: ...", "adresa: ..."]
+function parseLocation(location) {
+  const result = {};
+  const items = Array.isArray(location) ? location : [location || ""];
+  items.forEach((item) => {
+    const text = String(item ?? "");
+    const index = text.indexOf(":");
+    if (index === -1) {
+      // old import format: "localitate, judet" or only "localitate"
+      const parts = text
         .split(",")
-        .map((s) => s.trim())
+        .map((part) => part.trim())
         .filter(Boolean);
-      if (parts.length > 0) {
-        judet = parts[parts.length - 1];
+      if (parts.length > 1 && !result.judet) result.judet = parts.pop();
+      if (parts.length && !result.localitate) {
+        result.localitate = parts.join(", ");
       }
+      return;
     }
-  }
+    const value = text.slice(index + 1).trim();
+    if (value) result[text.slice(0, index).trim()] = value;
+  });
+  return result;
+}
 
-  if (!judet && localitate !== "--") {
-    judet = localitate;
-  }
-
+function extractLocation(company, anaf = {}) {
+  const location = parseLocation(company.location);
   return {
-    localitate: localitate || "--",
-    judet: judet || "--",
+    localitate: anaf.localitate || location.localitate || "--",
+    judet: anaf.judet || location.judet || "--",
   };
 }
 
@@ -306,6 +291,83 @@ function createScrapeToggle(company) {
   return wrapper;
 }
 
+// Checkbox for companies that refused scraping
+function createExcludeToggle(company) {
+  const URL_UPDATE = "https://api.peviitor.ro/v1/firme/company/add/";
+  const canEdit = window.authManager?.isAuthenticated();
+
+  const wrapper = document.createElement("div");
+    wrapper.className = 'scrape-toggle scrape-toggle--excluded'
+
+  const label = document.createElement("label");
+  const checkbox = document.createElement("input");
+  checkbox.type = "checkbox";
+  checkbox.checked = company.excludedFromScraping === true;
+  checkbox.disabled = !canEdit;
+  label.append(checkbox, "Compania nu este de acord cu scraping-ul");
+
+  const message = document.createElement("p");
+  message.setAttribute("role", "status");
+  let hideTimer;
+  if (!canEdit) message.textContent = "Autentifică-te pentru a modifica.";
+
+  checkbox.addEventListener("change", async () => {
+    const excludedFromScraping = checkbox.checked;
+
+    if (
+      excludedFromScraping &&
+      !confirm(
+        "Compania nu va mai fi scrăpuită și nu va mai apărea în listă. Continui?"
+      )
+    ) {
+      checkbox.checked = false;
+      return;
+    }
+
+    clearTimeout(hideTimer);
+    checkbox.disabled = true;
+    message.textContent = "Se salvează...";
+
+    try {
+      const response = await window.authManager.authenticatedFetch(URL_UPDATE, {
+        method: "PUT",
+        withAuth: true,
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          id: String(company.id),
+          excludedFromScraping,
+        }),
+      });
+      if (!response.ok) throw new Error(`Eroare server: ${response.status}`);
+
+      // Read the company again to confirm the value was really saved
+      const [saved] = await fetchJsonSafely(
+        `https://api.peviitor.ro/v1/firme/search/?id=${encodeURIComponent(company.id)}`
+      );
+      if (saved?.excludedFromScraping !== excludedFromScraping) {
+        throw new Error("Valoarea nu a fost salvată.");
+      }
+
+      if (excludedFromScraping) {
+        message.textContent = "Salvat. Compania nu va mai fi afișată în listă.";
+        setTimeout(() => (window.location.href = "index.html"), 2000);
+      } else {
+        message.textContent = "Salvat.";
+        checkbox.disabled = false;
+      }
+    } catch (error) {
+      console.error("Update excludedFromScraping failed:", error);
+      checkbox.checked = !checkbox.checked;
+      checkbox.disabled = false;
+      message.textContent = `Nu s-a putut salva. ${error.message}`;
+      hideTimer = setTimeout(() => (message.textContent = ""), 5000);
+    }
+  });
+
+  wrapper.append(label, message);
+  return wrapper;
+}
+
 // Load and render company details
 async function loadCompanyDetails() {
   const params = new URLSearchParams(window.location.search);
@@ -445,12 +507,12 @@ async function loadCompanyDetails() {
         : status || "--";
 
     const adresa =
+      parseLocation(company.location).adresa ||
       (Array.isArray(company.address) ? company.address[0] : company.address) ||
       (Array.isArray(company.adresa_completa)
         ? company.adresa_completa[0]
         : company.adresa_completa) ||
       anaf.adresa ||
-      company.location?.[0]?.adresa ||
       "--";
 
     const { localitate, judet } = extractLocation(company, anaf);
@@ -613,8 +675,11 @@ async function loadCompanyDetails() {
       contactHeading,
       contactData,
       otherHeading,
-      otherData,
-      createScrapeToggle(company)
+      otherData
+      // TODO(shouldScrape): enable when the API accepts this field
+      // createScrapeToggle(company),
+      // TODO(excludedFromScraping): enable when the API accepts this field
+      // createExcludeToggle(company),
     );
 
     cardContainer.replaceChildren(heading, details);
